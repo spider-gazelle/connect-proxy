@@ -82,13 +82,12 @@ module ConnectProxy::ProxyWebSocket
         tcp.keepalive = true
         tcp.write_timeout = 10.seconds
       when OpenSSL::SSL::Socket::Client
-        # Crystal >= 1.12 stores the socket's BIO inline as a
-        # `ReferenceStorage(BIO)`; earlier versions store the `BIO` directly.
-        # Mirror the stdlib's version gate to reach the underlying IO.
+        # Crystal 1.12–1.18 store the socket's BIO inline as a
+        # `ReferenceStorage(BIO)` that must be unwrapped with `to_reference`;
+        # earlier and newer (1.19+) versions expose the `BIO` directly. Guard on
+        # the method so we reach the underlying IO on every version.
         bio = tcp.@bio
-        {% if compare_versions(Crystal::VERSION, "1.12.0") >= 0 %}
-          bio = bio.to_reference
-        {% end %}
+        bio = bio.to_reference if bio.responds_to?(:to_reference)
         case sock = bio.io
         when TCPSocket
           sock.tcp_keepalive_idle = 60
