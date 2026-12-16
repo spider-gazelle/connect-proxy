@@ -35,6 +35,25 @@ class HTTP::WebSocket::Protocol
   end
 end
 
+class OpenSSL::SSL::Socket
+  # :nodoc:
+  # The IO this socket wraps.
+  #
+  # Depending on the Crystal version the BIO is either a plain reference or is
+  # stored inline as a `ReferenceStorage(BIO)`. Inline storage must be
+  # dereferenced in place: `to_reference` points into the storage it is called
+  # on, so calling it on a copy (such as `socket.@bio` read from outside this
+  # class) yields a reference to a temporary and reading it is undefined
+  # behaviour.
+  def connect_proxy_io : IO
+    {% if @type.instance_vars.find(&.name.==("bio")).type.name.starts_with?("ReferenceStorage") %}
+      @bio.to_reference.io
+    {% else %}
+      @bio.io
+    {% end %}
+  end
+end
+
 module ConnectProxy::ProxyWebSocket
   macro included
     def self.new(
@@ -82,13 +101,7 @@ module ConnectProxy::ProxyWebSocket
         tcp.keepalive = true
         tcp.write_timeout = 10.seconds
       when OpenSSL::SSL::Socket::Client
-        # Crystal 1.12–1.18 store the socket's BIO inline as a
-        # `ReferenceStorage(BIO)` that must be unwrapped with `to_reference`;
-        # earlier and newer (1.19+) versions expose the `BIO` directly. Guard on
-        # the method so we reach the underlying IO on every version.
-        bio = tcp.@bio
-        bio = bio.to_reference if bio.responds_to?(:to_reference)
-        case sock = bio.io
+        case sock = tcp.connect_proxy_io
         when TCPSocket
           sock.tcp_keepalive_idle = 60
           sock.tcp_keepalive_interval = 30
