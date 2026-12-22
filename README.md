@@ -17,7 +17,7 @@ end
 response.success?
 ```
 
-By default the HTTP client will pick up the `https_proxy` or `http_proxy` environment variables and use the URLs configured in there.
+By default the HTTP client will pick up the `https_proxy` or `http_proxy` environment variables and use the URLs configured in there (and `no_proxy`, see below).
 However you can override the environment or provide your own proxy server.
 
 ```crystal
@@ -28,6 +28,25 @@ client.set_proxy(proxy)
 response = client.exec("GET", "/")
 response.success?
 ```
+
+## Bypassing the Proxy
+
+Hosts listed in the `no_proxy` or `NO_PROXY` environment variables are connected to directly.
+This applies whenever the proxy comes from the environment, including the patched core classes below;
+a proxy passed explicitly (`set_proxy` or `proxy:`) is always used.
+
+**Upgrading from 2.0:** earlier versions ignored `NO_PROXY`, so apps that already set it will now connect to those hosts directly.
+
+```shell
+NO_PROXY="localhost,.internal.example.com,10.0.0.0/8,api.example.com:8080"
+```
+
+* `*` bypasses the proxy for every host
+* `example.com`, `.example.com` and `*.example.com` all match `example.com` and its subdomains
+* `127.0.0.1` and `::1` match that IP address, `10.0.0.0/8` and `fd00::/8` match a range (hostnames are not resolved)
+* `host:port` or `[::1]:8080` only match that port
+
+The list can also be set in code with `ConnectProxy.no_proxy = "localhost,.internal"`.
 
 ## Forcing Proxy Support
 

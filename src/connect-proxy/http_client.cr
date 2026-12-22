@@ -9,7 +9,7 @@ module ConnectProxy::ProxyHTTP
         inst = super(uri, tls)
       {% end %}
 
-      if !ignore_env && ConnectProxy.behind_proxy?
+      if !ignore_env && ConnectProxy.behind_proxy?(inst.host, inst.port)
         inst.set_proxy ConnectProxy.new(*ConnectProxy.parse_proxy_url)
       end
 
@@ -23,7 +23,7 @@ module ConnectProxy::ProxyHTTP
     def self.new(host : String, port = nil, tls : TLSContext = nil, &)
       client = new(host, port, tls)
       begin
-        if ConnectProxy.behind_proxy?
+        if ConnectProxy.behind_proxy?(client.host, client.port)
           client.set_proxy ConnectProxy.new(*ConnectProxy.parse_proxy_url)
         end
         yield client

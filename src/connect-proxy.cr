@@ -19,6 +19,8 @@ class ConnectProxy
   class_property username : String? = ENV["PROXY_USERNAME"]?
   class_property password : String? = ENV["PROXY_PASSWORD"]?
   class_property proxy_uri : String? = ENV["https_proxy"]? || ENV["http_proxy"]? || ENV["HTTPS_PROXY"]? || ENV["HTTP_PROXY"]?
+  # hosts that bypass the proxy, see `src/connect-proxy/no_proxy.cr` for the format
+  class_property no_proxy : String? = ENV["no_proxy"]? || ENV["NO_PROXY"]?
   class_property verify_tls : Bool = ENV["PROXY_VERIFY_TLS"]? != "false"
   class_property disable_crl_checks : Bool = ENV["PROXY_DISABLE_CRL_CHECKS"]? == "true"
 

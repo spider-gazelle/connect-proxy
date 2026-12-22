@@ -81,12 +81,12 @@ module ConnectProxy::ProxyWebSocket
       proxy : ConnectProxy? = nil,
       ignore_env : Bool = false,
     )
-      if proxy.nil? && !ignore_env && ConnectProxy.behind_proxy?
+      port ||= tls ? 443 : 80
+      if proxy.nil? && !ignore_env && ConnectProxy.behind_proxy?(host, port)
         proxy = ConnectProxy.new(*ConnectProxy.parse_proxy_url)
       end
 
       ws = if proxy
-             port ||= tls ? 443 : 80
              socket = proxy.open(host, port, tls)
              new(HTTP::WebSocket::Protocol.new(socket, host, path, port, headers))
            else
